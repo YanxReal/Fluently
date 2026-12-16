@@ -1,0 +1,47 @@
+name: Deploy privacy policy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Publish docs
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: https://yanxreal.github.io/Fluently/privacy/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      # Publishing docs/ keeps the policy at /privacy/ and the logo at
+      # /images/logo.png, matching the URL used by the extension and stores.
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      # Give the artifacts API a moment to expose the fresh upload to the
+      # deploy action; without this, deploy-pages can see zero artifacts.
+      - name: Wait for artifact
+        run: sleep 10
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
